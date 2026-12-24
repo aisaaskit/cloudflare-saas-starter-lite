@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cloudflare-saas-starter-lite",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-02-14",
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "APP_ORIGIN": "https://example.com",
+    "AI_DEFAULT_MAX_REQUEST_COST_USD": "0.05",
+    "AI_DEFAULT_DAILY_BUDGET_USD": "5.00"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "saas-starter-lite-db",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

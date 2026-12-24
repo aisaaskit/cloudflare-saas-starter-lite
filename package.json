@@ -1,0 +1,52 @@
+{
+  "name": "cloudflare-saas-starter-lite",
+  "version": "1.0.0",
+  "description": "MIT Cloudflare Workers + Hono + D1 SaaS starter lite with Paddle HMAC webhooks, AI cost guardrails, and zero-dependency SEO/GEO audit CLI.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://aisaaskit.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aisaaskit/cloudflare-saas-starter-lite.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aisaaskit/cloudflare-saas-starter-lite/issues"
+  },
+  "keywords": [
+    "cloudflare-workers",
+    "cloudflare-d1",
+    "saas-boilerplate",
+    "hono",
+    "paddle",
+    "seo",
+    "geo",
+    "llms-txt",
+    "ai-saas",
+    "typescript"
+  ],
+  "bin": {
+    "seo-geo-check": "./bin/seo-geo-check.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "seo:check": "node ./bin/seo-geo-check.mjs",
+    "db:migrate:local": "wrangler d1 execute DB --local --file=./src/db/schema.sql",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^4.7.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "@types/node": "^22.13.0",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5",
+    "wrangler": "^4.14.0"
+  }
+}

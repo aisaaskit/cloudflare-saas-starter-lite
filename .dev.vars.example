@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local `wrangler dev` (never commit .dev.vars)
+PADDLE_WEBHOOK_SECRET=pdl_ntfset_replace_with_your_sandbox_secret
+AI_DEFAULT_MAX_REQUEST_COST_USD=0.05
+AI_DEFAULT_DAILY_BUDGET_USD=5.00
+ENVIRONMENT=development
+APP_ORIGIN=http://localhost:8787
