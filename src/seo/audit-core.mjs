@@ -1,5 +1,5 @@
 /**
- * Zero-dependency 2026 SEO + GEO (Generative Engine Optimization) 10-point audit engine.
+ * Zero-dependency 2026 SEO + GEO (Generative Engine Optimization) 15-point audit engine.
  * Portable ESM: runs in Node 20+ CLI (`bin/seo-geo-check.mjs`) and Cloudflare Workers.
  */
 
@@ -13,7 +13,21 @@ export const AI_CRAWLERS = Object.freeze([
 
 function decodeBasicEntities(text) {
   return text
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => {
+      const cp = Number.parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff
+        ? String.fromCodePoint(cp)
+        : "";
+    })
+    .replace(/&#(\d+);/g, (_m, dec) => {
+      const cp = Number.parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff
+        ? String.fromCodePoint(cp)
+        : "";
+    })
     .replace(/&nbsp;/gi, " ")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&ndash;/gi, "–")
     .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
@@ -63,17 +77,23 @@ function stripTags(html) {
     .trim();
 }
 
+function extractCleanVisibleMarkup(html) {
+  const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+  const target = bodyMatch ? bodyMatch[1] : html;
+  return target
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(
+      /<(script|style|noscript|template|svg)\b[^>]*>[\s\S]*?<\/\1>/gi,
+      " "
+    );
+}
+
 /**
  * Computes visible SSR word count by stripping non-visible blocks and markup.
  * @param {string} html
  */
 export function countSsrWords(html) {
-  const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
-  const target = bodyMatch ? bodyMatch[1] : html;
-  const cleaned = target
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<(script|style|noscript|template|svg)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ");
+  const cleaned = extractCleanVisibleMarkup(html).replace(/<[^>]+>/g, " ");
   const text = decodeBasicEntities(cleaned).replace(/\s+/g, " ").trim();
   if (!text) return 0;
   return text.split(/\s+/).filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
@@ -149,7 +169,6 @@ export function evaluateRobotsForAiCrawlers(robotsTxt, crawlers = AI_CRAWLERS) {
         continue;
       }
       if (!rule.path) continue;
-      // Match prefix (handles simple wildcard `*` and `$` anchor cleanly)
       const matched = matchRobotsPattern(path, rule.path);
       if (!matched) continue;
       const specificity = rule.path.length;
@@ -227,13 +246,61 @@ export function validateLlmsTxtContent(content) {
 }
 
 /**
+ * Validates that `og:image` is an absolute HTTPS non-SVG raster social preview URL.
+ * @param {string} ogImage
+ * @param {string} [ogImageType]
+ */
+export function validateOgImageRaster(ogImage, ogImageType = "") {
+  const urlStr = (ogImage ?? "").trim();
+  const mime = (ogImageType ?? "").trim().toLowerCase();
+  if (!urlStr) {
+    return {
+      valid: false,
+      reason: 'Missing <meta property="og:image"> social preview tag.',
+    };
+  }
+  if (/^data:image\/svg\+xml/i.test(urlStr) || mime === "image/svg+xml") {
+    return {
+      valid: false,
+      reason:
+        "og:image uses SVG (X, Slack, Discord, LinkedIn, and AI unfurlers require raster PNG/JPEG/WebP).",
+    };
+  }
+  let parsed;
+  try {
+    parsed = new URL(urlStr);
+  } catch {
+    return {
+      valid: false,
+      reason: `og:image must be an absolute https:// URL (got "${urlStr}").`,
+    };
+  }
+  if (parsed.protocol !== "https:") {
+    return {
+      valid: false,
+      reason: `og:image must use https:// protocol (got "${urlStr}").`,
+    };
+  }
+  if (/\.svg$/i.test(parsed.pathname)) {
+    return {
+      valid: false,
+      reason: `og:image points to an .svg vector asset ("${parsed.pathname}"); use a raster 1200x630 PNG/JPEG/WebP image.`,
+    };
+  }
+  return {
+    valid: true,
+    url: urlStr,
+  };
+}
+
+/**
  * Extracts and validates all JSON-LD blocks from HTML.
  * @param {string} html
  */
 function inspectJsonLd(html) {
-  const scriptRe =
-    /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
   const blocks = [];
+  const nodes = [];
   const errors = [];
   const types = [];
 
@@ -257,6 +324,7 @@ function inspectJsonLd(html) {
 
       for (const item of items) {
         if (!item || typeof item !== "object") continue;
+        nodes.push(item);
         const ctx = item["@context"];
         const hasSchemaCtx =
           (typeof ctx === "string" && ctx.toLowerCase().includes("schema.org")) ||
@@ -287,12 +355,217 @@ function inspectJsonLd(html) {
     count: blocks.length,
     valid: blocks.length > 0 && errors.length === 0 && types.length > 0,
     types,
+    nodes,
     errors,
   };
 }
 
 /**
- * Runs all 10 2026 SEO/GEO gate checks on HTML + optional HTTP headers, robots.txt, and llms.txt.
+ * Verifies 1:1 parity between `FAQPage` JSON-LD `mainEntity` Q&A items and visible
+ * `<details><summary>Question</summary>Answer</details>` elements in SSR HTML.
+ *
+ * @param {string} html
+ */
+export function inspectFaqParity(html) {
+  const jsonLd = inspectJsonLd(html);
+  /** @type {Array<{ question: string, answer: string }>} */
+  const jsonLdFaqs = [];
+
+  for (const node of jsonLd.nodes) {
+    const rawType = node["@type"];
+    const isFaqPage =
+      rawType === "FAQPage" ||
+      (Array.isArray(rawType) && rawType.includes("FAQPage"));
+    if (!isFaqPage) continue;
+
+    const entities = Array.isArray(node.mainEntity)
+      ? node.mainEntity
+      : node.mainEntity && typeof node.mainEntity === "object"
+        ? [node.mainEntity]
+        : [];
+
+    for (const entry of entities) {
+      if (!entry || typeof entry !== "object") continue;
+      const q = stripTags(String(entry.name ?? ""));
+      const accepted =
+        entry.acceptedAnswer && typeof entry.acceptedAnswer === "object"
+          ? entry.acceptedAnswer
+          : {};
+      const a = stripTags(String(accepted.text ?? ""));
+      jsonLdFaqs.push({ question: q, answer: a });
+    }
+  }
+
+  const visibleMarkup = extractCleanVisibleMarkup(html);
+  /** @type {Array<{ question: string, answer: string }>} */
+  const visibleFaqs = [];
+  const detailsRe =
+    /<details\b[^>]*>[\s\S]*?<summary\b[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi;
+  let match;
+  while ((match = detailsRe.exec(visibleMarkup)) !== null) {
+    const question = stripTags(match[1] ?? "");
+    const answer = stripTags(match[2] ?? "");
+    if (question || answer) {
+      visibleFaqs.push({ question, answer });
+    }
+  }
+
+  if (jsonLdFaqs.length === 0 && visibleFaqs.length === 0) {
+    return {
+      status: /** @type {"skip"} */ ("skip"),
+      detail:
+        "Skipped (no FAQPage JSON-LD or visible <details> FAQ blocks on this page).",
+      jsonLdCount: 0,
+      visibleCount: 0,
+      mismatches: [],
+    };
+  }
+
+  /** @type {string[]} */
+  const mismatches = [];
+  if (jsonLdFaqs.length > 0 && visibleFaqs.length === 0) {
+    mismatches.push(
+      `FAQPage JSON-LD declares ${jsonLdFaqs.length} item(s) but 0 visible <details><summary> blocks exist in SSR HTML`
+    );
+  } else if (visibleFaqs.length > 0 && jsonLdFaqs.length === 0) {
+    mismatches.push(
+      `Found ${visibleFaqs.length} visible <details> FAQ block(s) without matching FAQPage JSON-LD`
+    );
+  } else if (visibleFaqs.length !== jsonLdFaqs.length) {
+    mismatches.push(
+      `FAQ count mismatch: ${visibleFaqs.length} visible <details> vs ${jsonLdFaqs.length} FAQPage JSON-LD item(s)`
+    );
+  } else {
+    for (let i = 0; i < visibleFaqs.length; i += 1) {
+      const vis = visibleFaqs[i];
+      const ld = jsonLdFaqs[i];
+      if (vis?.question !== ld?.question) {
+        mismatches.push(
+          `FAQ #${i + 1} question drift: visible "${vis?.question}" != JSON-LD "${ld?.question}"`
+        );
+      } else if (vis?.answer !== ld?.answer) {
+        mismatches.push(
+          `FAQ #${i + 1} answer drift for "${vis?.question}"`
+        );
+      }
+    }
+  }
+
+  if (mismatches.length > 0) {
+    return {
+      status: /** @type {"fail"} */ ("fail"),
+      detail: `${mismatches.join("; ")}.`,
+      jsonLdCount: jsonLdFaqs.length,
+      visibleCount: visibleFaqs.length,
+      mismatches,
+    };
+  }
+
+  return {
+    status: /** @type {"pass"} */ ("pass"),
+    detail: `${jsonLdFaqs.length} FAQ item(s) verified in 1:1 parity between visible <details> and FAQPage JSON-LD.`,
+    jsonLdCount: jsonLdFaqs.length,
+    visibleCount: visibleFaqs.length,
+    mismatches: [],
+  };
+}
+
+/**
+ * Detects SSR template interpolation leaks (`undefined`, `[object Object]`, unrendered `{{var}}`)
+ * across `<title>`, `<meta>`, `<link href>`, and visible SSR body text.
+ *
+ * @param {string} html
+ */
+export function detectTemplateLeaks(html) {
+  /** @type {string[]} */
+  const leaks = [];
+
+  const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  const titleText = titleMatch ? stripTags(titleMatch[1] ?? "") : "";
+  if (/\bundefined\b/.test(titleText) || titleText.includes("[object Object]")) {
+    leaks.push(`<title> contains template leak ("${titleText}")`);
+  }
+
+  for (const meta of findOpeningTags(html, "meta")) {
+    const content = meta.attrs.content ?? "";
+    if (!content) continue;
+    if (/\bundefined\b/.test(content) || content.includes("[object Object]")) {
+      const label = meta.attrs.name ?? meta.attrs.property ?? "meta";
+      leaks.push(`<meta ${label}> contains template leak`);
+    }
+  }
+
+  for (const link of findOpeningTags(html, "link")) {
+    const href = link.attrs.href ?? "";
+    if (!href) continue;
+    if (
+      /(?:^|[/?#&=])undefined(?:[/?#&=]|$)/.test(href) ||
+      href.includes("[object Object]")
+    ) {
+      leaks.push(`<link rel="${link.attrs.rel ?? ""}"> href contains template leak`);
+    }
+  }
+
+  const visibleMarkup = extractCleanVisibleMarkup(html);
+  const visibleTextAll = stripTags(visibleMarkup);
+  if (visibleTextAll.includes("[object Object]")) {
+    leaks.push('Visible SSR HTML contains literal "[object Object]"');
+  }
+  if (/\{\{\s*[a-zA-Z_$][\w$.]*\s*\}\}/.test(visibleTextAll)) {
+    leaks.push("Visible SSR HTML contains unrendered {{...}} template expression");
+  }
+
+  // Strip <code> and <pre> before checking bare `undefined` so developer docs stay clean
+  const proseWithoutCode = stripTags(
+    visibleMarkup.replace(/<(code|pre)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+  );
+  if (/\bundefined\b/.test(proseWithoutCode)) {
+    leaks.push('Visible SSR HTML contains literal "undefined"');
+  }
+
+  return {
+    clean: leaks.length === 0,
+    leaks,
+  };
+}
+
+/**
+ * Inspects initial SSR HTML for structured GEO citation blocks (Answer Capsules,
+ * semantic comparison tables, definition lists, or section headings + fact lists).
+ *
+ * @param {string} html
+ */
+function inspectGeoCitationStructure(html) {
+  const visibleMarkup = extractCleanVisibleMarkup(html);
+  const visibleText = stripTags(visibleMarkup);
+
+  const hasAnswerCapsule =
+    /\b(?:short\s+answer|tl;dr)\s*:/i.test(visibleText) ||
+    /\bclass\s*=\s*["'][^"']*\b(?:answer-capsule|geo-capsule)\b[^"']*["']/i.test(
+      visibleMarkup
+    );
+  const hasSemanticTable =
+    /<table\b[^>]*>[\s\S]*?<(?:th|thead)\b/i.test(visibleMarkup);
+  const hasDefinitionList =
+    /<dl\b[^>]*>[\s\S]*?<dt\b[\s\S]*?<dd\b/i.test(visibleMarkup);
+  const hasSectionFactList =
+    /<h[23]\b[^>]*>[\s\S]*?<\/h[23]>/i.test(visibleMarkup) &&
+    /<(?:ul|ol)\b[^>]*>[\s\S]*?<li\b/i.test(visibleMarkup);
+
+  const signals = [];
+  if (hasAnswerCapsule) signals.push("Answer Capsule");
+  if (hasSemanticTable) signals.push("semantic <table>");
+  if (hasDefinitionList) signals.push("<dl> facts");
+  if (hasSectionFactList) signals.push("<h2> + <ul>/<ol> structure");
+
+  return {
+    ready: signals.length > 0,
+    signals,
+  };
+}
+
+/**
+ * Runs all 15 2026 SEO/GEO & Edge SSR gate checks on HTML + optional HTTP headers, robots.txt, and llms.txt.
  *
  * @param {object} input
  * @param {string} input.target
@@ -398,15 +671,26 @@ export function evaluateSeoGeoChecks(input) {
     value: nonEmptyH1s.length,
   });
 
-  // 5. HSTS Header
+  // 5. HSTS Header on live HTTPS URLs
   const hstsHeader = headers["strict-transport-security"] ?? "";
+  const isNonHttpsUrl =
+    input.mode === "url" && /^http:\/\//i.test(input.target ?? "");
   if (input.mode === "html" && !hstsHeader) {
     checks.push({
       id: "hsts_header",
-      label: "HSTS response header (max-age >= 31536000)",
+      label: "HSTS response header on HTTPS (max-age >= 31536000)",
       category: "security",
       status: "skip",
       detail: "Skipped in local HTML mode (no HTTP response headers).",
+      value: null,
+    });
+  } else if (isNonHttpsUrl && !hstsHeader) {
+    checks.push({
+      id: "hsts_header",
+      label: "HSTS response header on HTTPS (max-age >= 31536000)",
+      category: "security",
+      status: "skip",
+      detail: "Skipped on plain http:// URL (HSTS is enforced on live https:// URLs).",
       value: null,
     });
   } else {
@@ -415,11 +699,11 @@ export function evaluateSeoGeoChecks(input) {
     const hstsPass = maxAge >= 31_536_000;
     checks.push({
       id: "hsts_header",
-      label: "HSTS response header (max-age >= 31536000)",
+      label: "HSTS response header on HTTPS (max-age >= 31536000)",
       category: "security",
       status: hstsPass ? "pass" : "fail",
       detail: !hstsHeader
-        ? "Missing Strict-Transport-Security header."
+        ? "Missing Strict-Transport-Security header on HTTPS response."
         : hstsPass
           ? `HSTS active (${hstsHeader}).`
           : `HSTS max-age too low (${maxAge} < 31536000).`,
@@ -467,14 +751,12 @@ export function evaluateSeoGeoChecks(input) {
         "Skipped in local HTML mode (pass --robots <file> or place robots.txt beside HTML).",
       value: null,
     });
-  } else if (input.robots.status >= 400) {
-    // Per RFC 9309, missing robots.txt (404) implies allow all, but explicit robots.txt is recommended
-    const is404 = input.robots.status === 404;
+  } else if (input.robots.status >= 400 || input.robots.status === 0) {
     checks.push({
       id: "robots_ai_crawlers",
       label: "robots.txt allows AI search crawlers",
       category: "geo",
-      status: is404 ? "fail" : "fail",
+      status: "fail",
       detail: `robots.txt returned HTTP ${input.robots.status}; publish an explicit /robots.txt allowing ${AI_CRAWLERS.join(", ")}.`,
       value: { status: input.robots.status },
     });
@@ -552,6 +834,98 @@ export function evaluateSeoGeoChecks(input) {
     value: { lang: lang || null, hasOgTitle: !!ogTitle, hasOgDescription: !!ogDesc },
   });
 
+  // 11. Robots max-image-preview:large directive (and no accidental noindex)
+  const robotsMetaContents = metaTags
+    .filter((m) => {
+      const n = m.attrs.name?.toLowerCase();
+      return n === "robots" || n === "googlebot";
+    })
+    .map((m) => m.attrs.content ?? "");
+  const xRobotsHeader = headers["x-robots-tag"] ?? "";
+  const combinedRobots = [...robotsMetaContents, xRobotsHeader]
+    .filter(Boolean)
+    .join(", ");
+  const hasNoindex = /\b(?:noindex|none)\b/i.test(combinedRobots);
+  const hasMaxImagePreview = /max-image-preview\s*:\s*large/i.test(combinedRobots);
+  const maxImagePass = !hasNoindex && hasMaxImagePreview;
+  checks.push({
+    id: "robots_max_image_preview",
+    label: "Robots max-image-preview:large directive",
+    category: "geo",
+    status: maxImagePass ? "pass" : "fail",
+    detail: hasNoindex
+      ? `Page is blocked from indexing (${combinedRobots}).`
+      : hasMaxImagePreview
+        ? `max-image-preview:large active (${combinedRobots}).`
+        : 'Missing max-image-preview:large in <meta name="robots"> or X-Robots-Tag.',
+    value: { hasMaxImagePreview, hasNoindex },
+  });
+
+  // 12. Non-SVG raster og:image social & AI preview
+  const ogImageTag = metaTags.find((m) => {
+    const k = (m.attrs.property ?? m.attrs.name ?? "").toLowerCase();
+    return k === "og:image";
+  });
+  const ogImageTypeTag = metaTags.find((m) => {
+    const k = (m.attrs.property ?? m.attrs.name ?? "").toLowerCase();
+    return k === "og:image:type";
+  });
+  const ogImageCheck = validateOgImageRaster(
+    ogImageTag?.attrs.content ?? "",
+    ogImageTypeTag?.attrs.content ?? ""
+  );
+  checks.push({
+    id: "og_image_raster",
+    label: "Non-SVG HTTPS og:image preview",
+    category: "seo",
+    status: ogImageCheck.valid ? "pass" : "fail",
+    detail: ogImageCheck.valid
+      ? `Raster og:image ready: ${ogImageCheck.url}`
+      : ogImageCheck.reason ?? "Invalid og:image.",
+    value: ogImageCheck.url ?? null,
+  });
+
+  // 13. FAQPage JSON-LD vs visible <details> 1:1 parity
+  const faqParity = inspectFaqParity(html);
+  checks.push({
+    id: "faq_jsonld_parity",
+    label: "FAQPage JSON-LD vs visible <details> parity",
+    category: "geo",
+    status: faqParity.status,
+    detail: faqParity.detail,
+    value: {
+      jsonLdCount: faqParity.jsonLdCount,
+      visibleCount: faqParity.visibleCount,
+      mismatches: faqParity.mismatches,
+    },
+  });
+
+  // 14. Zero SSR template interpolation leaks (`undefined` / `[object Object]`)
+  const leakCheck = detectTemplateLeaks(html);
+  checks.push({
+    id: "no_template_leaks",
+    label: "Zero SSR template interpolation leaks",
+    category: "seo",
+    status: leakCheck.clean ? "pass" : "fail",
+    detail: leakCheck.clean
+      ? 'Zero literal "undefined", "[object Object]", or unrendered "{{...}}" leaks.'
+      : `${leakCheck.leaks.join("; ")}.`,
+    value: leakCheck.leaks,
+  });
+
+  // 15. Edge SSR GEO citation structure (Answer Capsule / semantic <table> / structured sections)
+  const geoStructure = inspectGeoCitationStructure(html);
+  checks.push({
+    id: "geo_citation_structure",
+    label: "Edge SSR GEO citation structure",
+    category: "geo",
+    status: geoStructure.ready ? "pass" : "fail",
+    detail: geoStructure.ready
+      ? `Extractable SSR GEO structure present: ${geoStructure.signals.join(", ")}.`
+      : "Missing SSR GEO citation blocks (add an Answer Capsule, semantic <table>, or <h2> + <ul>/<ol> fact list).",
+    value: geoStructure.signals,
+  });
+
   const passed = checks.filter((c) => c.status === "pass").length;
   const failed = checks.filter((c) => c.status === "fail").length;
   const skipped = checks.filter((c) => c.status === "skip").length;
@@ -575,7 +949,7 @@ export function evaluateSeoGeoChecks(input) {
 }
 
 /**
- * Fetches a live URL plus its origin `/robots.txt` and `/llms.txt`, then runs all 10 checks.
+ * Fetches a live URL plus its origin `/robots.txt` and `/llms.txt`, then runs all 15 checks.
  *
  * @param {string} targetUrl
  * @param {{ fetchImpl?: typeof fetch, timeoutMs?: number, minWords?: number, userAgent?: string }} [options]
@@ -584,7 +958,8 @@ export async function auditUrl(targetUrl, options = {}) {
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
   const timeoutMs = options.timeoutMs ?? 10_000;
   const userAgent =
-    options.userAgent ?? "seo-geo-check/1.0 (+https://github.com/aisaaskit/cloudflare-saas-starter-lite)";
+    options.userAgent ??
+    "seo-geo-check/1.1 (+https://github.com/aisaaskit/cloudflare-saas-starter-lite)";
 
   const parsedUrl = new URL(targetUrl);
   const origin = parsedUrl.origin;

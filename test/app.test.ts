@@ -128,6 +128,12 @@ describe("Hono + D1 SaaS Starter App", () => {
     });
 
     expect(report.score).toBe(100);
-    expect(report.summary.failed).toBe(0);
+    expect(report.summary).toEqual({
+      total: 15,
+      applicable: 15,
+      passed: 15,
+      failed: 0,
+      skipped: 0,
+    });
   });
 });

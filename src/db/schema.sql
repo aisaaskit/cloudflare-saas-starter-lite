@@ -29,6 +29,20 @@ CREATE INDEX IF NOT EXISTS idx_telemetry_tenant_event_time
 CREATE INDEX IF NOT EXISTS idx_telemetry_qa_filter
   ON telemetry_events (is_qa, created_at);
 
+-- Idempotent Stripe webhook event ledger (prevents duplicate billing side effects)
+CREATE TABLE IF NOT EXISTS stripe_webhook_events (
+  event_id TEXT PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  tenant_id TEXT,
+  occurred_at TEXT NOT NULL,
+  payload_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'processing',
+  processed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_stripe_events_type_time
+  ON stripe_webhook_events (event_type, processed_at);
+
 -- Idempotent Paddle webhook event ledger (prevents duplicate billing side effects)
 CREATE TABLE IF NOT EXISTS paddle_webhook_events (
   event_id TEXT PRIMARY KEY,

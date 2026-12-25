@@ -1,5 +1,6 @@
 export interface AppBindings {
   DB?: D1Database;
+  STRIPE_WEBHOOK_SECRET?: string;
   PADDLE_WEBHOOK_SECRET?: string;
   AI_DEFAULT_MAX_REQUEST_COST_USD?: string;
   AI_DEFAULT_DAILY_BUDGET_USD?: string;

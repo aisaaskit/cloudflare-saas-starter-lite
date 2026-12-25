@@ -1,7 +1,7 @@
 {
   "name": "cloudflare-saas-starter-lite",
-  "version": "1.0.0",
-  "description": "MIT Cloudflare Workers + Hono + D1 SaaS starter lite with Paddle HMAC webhooks, AI cost guardrails, and zero-dependency SEO/GEO audit CLI.",
+  "version": "1.1.0",
+  "description": "MIT Cloudflare Workers + Hono + D1 SaaS starter lite with Stripe & Paddle Web Crypto HMAC webhooks, AI cost guardrails, and zero-dependency 15-point SEO/GEO audit CLI.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://aisaaskit.app",
@@ -17,6 +17,7 @@
     "cloudflare-d1",
     "saas-boilerplate",
     "hono",
+    "stripe",
     "paddle",
     "seo",
     "geo",

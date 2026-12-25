@@ -49,6 +49,25 @@ export interface LlmsTxtValidationResult {
   hasLink?: boolean;
 }
 
+export interface OgImageValidationResult {
+  valid: boolean;
+  url?: string;
+  reason?: string;
+}
+
+export interface FaqParityResult {
+  status: SeoGeoCheckStatus;
+  detail: string;
+  jsonLdCount: number;
+  visibleCount: number;
+  mismatches: string[];
+}
+
+export interface TemplateLeakResult {
+  clean: boolean;
+  leaks: string[];
+}
+
 export interface EvaluateSeoGeoInput {
   target: string;
   mode: "url" | "html";
@@ -76,6 +95,15 @@ export declare function evaluateRobotsForAiCrawlers(
 export declare function validateLlmsTxtContent(
   content: string
 ): LlmsTxtValidationResult;
+
+export declare function validateOgImageRaster(
+  ogImage: string,
+  ogImageType?: string
+): OgImageValidationResult;
+
+export declare function inspectFaqParity(html: string): FaqParityResult;
+
+export declare function detectTemplateLeaks(html: string): TemplateLeakResult;
 
 export declare function evaluateSeoGeoChecks(
   input: EvaluateSeoGeoInput

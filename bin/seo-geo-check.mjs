@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency 2026 SEO/GEO 10-point gate CLI.
+ * Zero-dependency 2026 SEO/GEO 15-point gate CLI.
  *
  * Usage:
  *   node bin/seo-geo-check.mjs https://example.com
@@ -17,10 +17,10 @@ import {
   formatReportMarkdown,
 } from "../src/seo/audit-core.mjs";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
 function printHelp() {
-  console.log(`seo-geo-check v${VERSION} — Zero-dependency 10-point SEO & GEO audit CLI
+  console.log(`seo-geo-check v${VERSION} — Zero-dependency 15-point 2026 SEO & GEO audit CLI
 
 Usage:
   seo-geo-check <url-or-html-file> [options]
@@ -35,17 +35,22 @@ Options:
   -v, --version             Print version
   -h, --help                Show help
 
-Checks (10):
-  1. Title length (1..60 chars)
-  2. Meta description (50..160 chars)
-  3. HTTPS Canonical URL
-  4. Single semantic <h1>
-  5. HSTS header (max-age >= 31536000)
-  6. Valid Schema.org JSON-LD
-  7. SSR visible word count (>= 150)
-  8. robots.txt AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended)
-  9. /llms.txt Markdown index present
+Checks (15):
+  1.  Title length (1..60 chars)
+  2.  Meta description (50..160 chars)
+  3.  HTTPS Canonical URL
+  4.  Single semantic <h1>
+  5.  HSTS header on live HTTPS URLs (max-age >= 31536000)
+  6.  Valid Schema.org JSON-LD
+  7.  SSR visible word count (>= 150)
+  8.  robots.txt AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended)
+  9.  /llms.txt Markdown index present
   10. html[lang] + Open Graph metadata
+  11. Robots max-image-preview:large directive (and no accidental noindex)
+  12. Non-SVG HTTPS og:image social preview
+  13. FAQPage JSON-LD vs visible <details> 1:1 parity
+  14. Zero SSR template interpolation leaks (undefined / [object Object])
+  15. Edge SSR GEO citation structure (Answer Capsule / <table> / <h2> + list)
 `);
 }
 
