@@ -131,7 +131,7 @@ function renderLandingHtml(origin: string): string {
       <h2>Built for Coding Agents and Solo Founders</h2>
       <p>
         Every module is compact enough for a developer or coding agent to audit end to end in minutes, verify locally with Vitest, and deploy straight to the Cloudflare global network with Wrangler.
-        When your product scales to hybrid credits FinOps, lifecycle email drips, and 24/7 cloud Playwright QA, explore the full AISaaS Kit platform at <a href="https://aisaaskit.app">aisaaskit.app</a>.
+        When your product scales to hybrid credits FinOps, lifecycle email drips, and 4-engine AI visibility &amp; GEO patrols, explore the full AISaaS Kit platform at <a href="https://aisaaskit.app">aisaaskit.app</a>.
       </p>
     </section>
     <section aria-label="Frequently Asked Questions">

@@ -26,8 +26,8 @@ Most SaaS boilerplates bundle heavy Node frameworks, ORM layers, and dozens of t
 | **Billing & Credits FinOps** | Zero-dep Web Crypto **Stripe + Paddle** HMAC-SHA256 + D1 idempotency | `/commerce` (Stripe & Paddle) + **`/credits` Hybrid Credits FinOps** (subscriptions, top-ups, rollovers, refunds) | Heavy SDKs; usually Stripe-only without idempotency or AI credit ledgers |
 | **Lifecycle Email** | Bring your own webhook handler | **`/email` Lifecycle Email Drip** (onboarding, credit low-balance alerts, churn rescue) | Manual Resend/SendGrid glue code |
 | **AI Cost Guardrails** | Per-request `maxCostUsd` + per-tenant UTC daily budget circuit breaker | Multi-provider routing, canary evals & 4-layer unit economics | Typically omitted; uncapped API keys risk runaway bills |
-| **2026 GEO & SEO Engine** | Standalone zero-dep **`seo-geo-check` CLI** (15 checks: `FAQPage` parity, `max-image-preview:large`, raster `og:image`, AI crawlers, `/llms.txt`) | `npx aisaaskit qa seo`, `@aisaaskit/kit/seo` SSR helpers, [Live Web Audit](https://aisaaskit.app/audit), GSC & IndexNow loops | Manual meta tags; rarely checks AI crawlers, `FAQPage` parity, or `/llms.txt` |
-| **Autonomous QA & Monitoring** | Deterministic local Vitest suite + `/e` QA traffic isolation | **24/7 Cloud Playwright QA & Weekly GEO Tracking**, AppGraph walkthroughs & regression tickets | Manual browser checks + external GA4/PostHog scripts |
+| **2026 GEO & SEO Engine** | Standalone zero-dep **`seo-geo-check` CLI** (15 checks: `FAQPage` parity, `max-image-preview:large`, raster `og:image`, AI crawlers, `/llms.txt`) | `npx aisaaskit project qa seo --url`, `@aisaaskit/kit/seo` SSR helpers, [Live Web Audit](https://aisaaskit.app/audit), GSC & IndexNow loops | Manual meta tags; rarely checks AI crawlers, `FAQPage` parity, or `/llms.txt` |
+| **Autonomous QA & Monitoring** | Deterministic local Vitest suite + `/e` QA traffic isolation | **Scheduled Rubric v5 GEO/SEO Patrols & 4-Engine AI Visibility Tracking**, local Playwright CLI walkthroughs & regression tickets | Manual browser checks + external GA4/PostHog scripts |
 
 ---
 
@@ -62,7 +62,7 @@ node bin/seo-geo-check.mjs https://aisaaskit.app --format markdown
 Or run the full AISaaS Kit zero-install CLI / browser audit anywhere:
 
 ```bash
-npx aisaaskit qa seo https://your-app.com
+npx aisaaskit project qa seo --url https://your-app.com
 # Or audit live in the browser: https://aisaaskit.app/audit
 ```
 
@@ -141,13 +141,13 @@ Upgrade to the full **[AISaaS Kit](https://aisaaskit.app)** when you are ready t
 
 - **Hybrid Credits FinOps (`@aisaaskit/kit/credits` + `/commerce`)**: Combine recurring Stripe/Paddle subscriptions with one-time credit packs, rollover caps, atomic token holds/settlements, and refund clawbacks.
 - **Lifecycle Email Drip (`@aisaaskit/kit/email`)**: Event-driven onboarding sequences, low-credit top-up nudges, and failed-payment / churn recovery flows on Cloudflare Workers.
-- **24/7 Cloud Playwright QA & Weekly GEO Tracking**: Continuous headless visual & checkout walkthroughs, AI citation visibility tracking, GSC/IndexNow automation, and closed-loop coding-agent repair tickets — compare plans at **[aisaaskit.app/pricing](https://aisaaskit.app/pricing)**.
+- **Scheduled GEO/SEO Patrols & 4-Engine AI Visibility Tracking**: Scheduled Rubric v5 audits, Perplexity/Claude/ChatGPT/Google AIO citation sweeps, local AppGraph Playwright walkthroughs, GSC/IndexNow automation, and closed-loop coding-agent repair tickets — compare plans at **[aisaaskit.app/pricing](https://aisaaskit.app/pricing)**.
 
 ### Upgrade in Two Commands
 
 ```bash
 # 1. Run the full 2026 GEO/SEO audit on your live site (or visit https://aisaaskit.app/audit)
-npx aisaaskit qa seo https://your-app.com
+npx aisaaskit project qa seo --url https://your-app.com
 
 # 2. Scaffold a full Edge React 19 + Hono + D1 AI SaaS app
 npm create aisaaskit@latest my-app
