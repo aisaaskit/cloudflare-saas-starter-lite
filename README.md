@@ -9,6 +9,19 @@
 
 ---
 
+## Already running Next.js, Vercel, or another stack?
+
+**No migration required.** Even if your SaaS runs on Next.js, Vercel, Remix, Supabase, or any custom stack, you can use **AISaaS Kit** as a stack-agnostic operating kit without rewriting a single route:
+
+- **10-Second Free SEO & GEO Audit (Zero Install)**:
+  ```bash
+  npx aisaaskit project qa seo --url https://your-site.com
+  ```
+  Or audit any live URL instantly in your browser at **[aisaaskit.app/audit](https://aisaaskit.app/audit)**.
+- **Adopt Your Existing Repo**: Run `npx aisaaskit project adopt` in any existing codebase to connect optional **[AISaaS Console Cloud](https://console.aisaaskit.app)** for **4-Layer AI Unit Economics** (cost-per-tenant, gross margin, credit burn, and funnel ROI) and scheduled **4-Engine GEO Patrol** (ChatGPT, Perplexity, Claude, and Google AI Overviews).
+
+---
+
 ## 1. Why This Starter Exists
 
 Most SaaS boilerplates bundle heavy Node frameworks, ORM layers, and dozens of third-party SDKs that break on edge runtimes and burn context tokens when coding agents inspect the codebase.
