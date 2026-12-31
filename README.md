@@ -21,13 +21,13 @@ Most SaaS boilerplates bundle heavy Node frameworks, ORM layers, and dozens of t
 
 | Dimension | `cloudflare-saas-starter-lite` (This Repo, MIT) | Full [AISaaS Kit](https://aisaaskit.app) (`@aisaaskit/cli` + `@aisaaskit/kit`) | Traditional Next.js + Vercel + Supabase Boilerplate |
 | --- | --- | --- | --- |
-| **License & Entry** | **MIT Open Source** (Free, single dependency) | `npm create aisaaskit@latest` + optional [Cloud Plans](https://aisaaskit.app/pricing) | Paid template ($199–$399) + stacked SaaS subscriptions |
-| **Edge Runtime & SSR** | Cloudflare Workers + Hono + D1 SQLite | Edge React 19 + Hono SSR across Workers, D1, KV, R2 & Queues | Node/Serverless functions + Postgres (higher cold starts) |
-| **Billing & Credits FinOps** | Zero-dep Web Crypto **Stripe + Paddle** HMAC-SHA256 + D1 idempotency | `/commerce` (Stripe & Paddle) + **`/credits` Hybrid Credits FinOps** (subscriptions, top-ups, rollovers, refunds) | Heavy SDKs; usually Stripe-only without idempotency or AI credit ledgers |
+| **License & Entry** | **MIT Open Source** (Free, single dependency) | `npm create aisaaskit@latest` ([Quickstart Docs](https://aisaaskit.app/docs)) + optional [Cloud Plans](https://aisaaskit.app/pricing) | Paid template ($199–$399) + stacked SaaS subscriptions |
+| **Edge Runtime & SSR** | Cloudflare Workers + Hono + D1 SQLite | Edge React 19 + Hono SSR across Workers, D1, KV, R2 & Queues ([Kit SDK](https://aisaaskit.app/docs/kit) · [Live Apps](https://aisaaskit.app/apps)) | Node/Serverless functions + Postgres (higher cold starts) |
+| **Billing & Credits FinOps** | Zero-dep Web Crypto **Stripe + Paddle** HMAC-SHA256 + D1 idempotency | `/commerce` (Stripe, Paddle, Polar.sh & Creem) + **`/credits` Hybrid Credits FinOps** ([Kit Docs](https://aisaaskit.app/docs/kit)) | Heavy SDKs; usually Stripe-only without idempotency or AI credit ledgers |
 | **Lifecycle Email** | Bring your own webhook handler | **`/email` Lifecycle Email Drip** (onboarding, credit low-balance alerts, churn rescue) | Manual Resend/SendGrid glue code |
-| **AI Cost Guardrails** | Per-request `maxCostUsd` + per-tenant UTC daily budget circuit breaker | Multi-provider routing, canary evals & 4-layer unit economics | Typically omitted; uncapped API keys risk runaway bills |
-| **2026 GEO & SEO Engine** | Standalone zero-dep **`seo-geo-check` CLI** (15 checks: `FAQPage` parity, `max-image-preview:large`, raster `og:image`, AI crawlers, `/llms.txt`) | `npx aisaaskit project qa seo --url`, `@aisaaskit/kit/seo` SSR helpers, [Live Web Audit](https://aisaaskit.app/audit), GSC & IndexNow loops | Manual meta tags; rarely checks AI crawlers, `FAQPage` parity, or `/llms.txt` |
-| **Autonomous QA & Monitoring** | Deterministic local Vitest suite + `/e` QA traffic isolation | **Scheduled Rubric v5 GEO/SEO Patrols & 4-Engine AI Visibility Tracking**, local Playwright CLI walkthroughs & regression tickets | Manual browser checks + external GA4/PostHog scripts |
+| **AI Cost Guardrails** | Per-request `maxCostUsd` + per-tenant UTC daily budget circuit breaker | [Protocol v2 Agents & Sandboxes](https://aisaaskit.app/docs/agent), canary evals & [4-layer unit economics](https://aisaaskit.app/docs/growth) | Typically omitted; uncapped API keys risk runaway bills |
+| **2026 GEO & SEO Engine** | Standalone zero-dep **`seo-geo-check` CLI** (15 checks: `FAQPage` parity, `max-image-preview:large`, raster `og:image`, AI crawlers, `/llms.txt`) | `npx aisaaskit project qa seo --url` ([CLI Reference](https://aisaaskit.app/docs/cli)), `@aisaaskit/kit/seo` SSR helpers, [Live Web Audit](https://aisaaskit.app/audit), GSC & IndexNow loops | Manual meta tags; rarely checks AI crawlers, `FAQPage` parity, or `/llms.txt` |
+| **Autonomous QA & Monitoring** | Deterministic local Vitest suite + `/e` QA traffic isolation | **Scheduled Rubric v5 GEO/SEO Patrols & 4-Engine AI Visibility Tracking** ([Growth Docs](https://aisaaskit.app/docs/growth)), local Playwright CLI walkthroughs & [14 Agent Skills](https://aisaaskit.app/docs/workflows) | Manual browser checks + external GA4/PostHog scripts |
 
 ---
 
@@ -139,9 +139,10 @@ Audits live URLs or local HTML builds (auto-detecting sibling `robots.txt` and `
 
 Upgrade to the full **[AISaaS Kit](https://aisaaskit.app)** when you are ready to ship and grow a revenue-generating AI SaaS product without rebuilding billing ledgers, drip emails, and browser QA from scratch:
 
-- **Hybrid Credits FinOps (`@aisaaskit/kit/credits` + `/commerce`)**: Combine recurring Stripe/Paddle subscriptions with one-time credit packs, rollover caps, atomic token holds/settlements, and refund clawbacks.
-- **Lifecycle Email Drip (`@aisaaskit/kit/email`)**: Event-driven onboarding sequences, low-credit top-up nudges, and failed-payment / churn recovery flows on Cloudflare Workers.
-- **Scheduled GEO/SEO Patrols & 4-Engine AI Visibility Tracking**: Scheduled Rubric v5 audits, Perplexity/Claude/ChatGPT/Google AIO citation sweeps, local AppGraph Playwright walkthroughs, GSC/IndexNow automation, and closed-loop coding-agent repair tickets — compare plans at **[aisaaskit.app/pricing](https://aisaaskit.app/pricing)**.
+- **Hybrid Credits FinOps (`@aisaaskit/kit/credits` + `/commerce`)**: Combine recurring Stripe/Paddle/Polar.sh/Creem subscriptions with one-time credit packs, rollover caps, atomic token holds/settlements, and refund clawbacks — see the [Kit SDK Reference](https://aisaaskit.app/docs/kit) and [11 MIT npm Packages](https://aisaaskit.app/packages).
+- **Stateful Agents, Sandboxes & Guardrails (`@aisaaskit/agent`)**: Build multi-tenant Protocol v2 SSE agents with human tool approvals, E2B/Cloudflare Container sandboxes, and per-run USD ceilings — explore [Agents & Sandbox Docs](https://aisaaskit.app/docs/agent) or generate a starter config in the zero-key [Interactive Playground](https://aisaaskit.app/playground).
+- **Lifecycle Email Drip & AI Unit Economics (`@aisaaskit/kit/email` + `/tracking`)**: Event-driven onboarding sequences, low-credit top-up nudges, and 4-layer AI unit economics & conversion funnel tracking — read the [Growth & Unit Economics Guide](https://aisaaskit.app/docs/growth).
+- **Scheduled GEO/SEO Patrols & 4-Engine AI Visibility Tracking**: Scheduled Rubric v5 audits, Perplexity/Claude/ChatGPT/Google AIO citation sweeps, local AppGraph Playwright walkthroughs ([CLI Reference](https://aisaaskit.app/docs/cli)), and [14 coding-agent workflows](https://aisaaskit.app/docs/workflows) — compare plans at **[aisaaskit.app/pricing](https://aisaaskit.app/pricing)** or browse live production examples in the **[Built with AISaaS Kit Directory](https://aisaaskit.app/apps)**.
 
 ### Upgrade in Two Commands
 
@@ -157,8 +158,12 @@ npm create aisaaskit@latest my-app
 
 ## 6. Official Documentation & References
 
-- **AISaaS Kit Platform**: [https://aisaaskit.app](https://aisaaskit.app)
-- **Free Live GEO & SEO Web Audit**: [https://aisaaskit.app/audit](https://aisaaskit.app/audit)
+- **AISaaS Kit Platform & Quickstart**: [https://aisaaskit.app](https://aisaaskit.app) · [Quickstart Docs](https://aisaaskit.app/docs)
+- **CLI Reference & Local Playwright QA**: [https://aisaaskit.app/docs/cli](https://aisaaskit.app/docs/cli)
+- **Kit SDK (D1, Billing, Hybrid Credits & SEO)**: [https://aisaaskit.app/docs/kit](https://aisaaskit.app/docs/kit)
+- **Agents, Approval Gates & Sandboxes**: [https://aisaaskit.app/docs/agent](https://aisaaskit.app/docs/agent)
+- **Agent Workflows, Growth & Packages**: [Workflows & 14 Skills](https://aisaaskit.app/docs/workflows) · [AI Unit Economics & GEO](https://aisaaskit.app/docs/growth) · [npm Packages](https://aisaaskit.app/packages)
+- **Interactive Tools & Live Showcase**: [Free 10s Live GEO Auditor](https://aisaaskit.app/audit) · [Cloudflare Workers AI Playground](https://aisaaskit.app/playground) · [Built with AISaaS Kit Apps](https://aisaaskit.app/apps)
 - **AISaaS Kit Pricing & Cloud Plans**: [https://aisaaskit.app/pricing](https://aisaaskit.app/pricing)
 - **Cloudflare Workers & D1 Docs**: [developers.cloudflare.com/workers/](https://developers.cloudflare.com/workers/)
 - **Stripe Webhook Signature Docs**: [docs.stripe.com/webhooks/signatures](https://docs.stripe.com/webhooks/signatures)
