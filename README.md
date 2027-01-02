@@ -152,7 +152,7 @@ Audits live URLs or local HTML builds (auto-detecting sibling `robots.txt` and `
 
 Upgrade to the full **[AISaaS Kit](https://aisaaskit.app)** when you are ready to ship and grow a revenue-generating AI SaaS product without rebuilding billing ledgers, drip emails, and browser QA from scratch:
 
-- **Hybrid Credits FinOps (`@aisaaskit/kit/credits` + `/commerce`)**: Combine recurring Stripe/Paddle/Polar.sh/Creem subscriptions with one-time credit packs, rollover caps, atomic token holds/settlements, and refund clawbacks — see the [Kit SDK Reference](https://aisaaskit.app/docs/kit) and [11 MIT npm Packages](https://aisaaskit.app/packages).
+- **Hybrid Credits FinOps (`@aisaaskit/kit/credits` + `/commerce`)**: Combine recurring Stripe/Paddle/Polar.sh/Creem subscriptions with one-time credit packs, rollover caps, atomic token holds/settlements, and refund clawbacks — see the [Kit SDK Reference](https://aisaaskit.app/docs/kit) and [15 MIT npm Packages](https://aisaaskit.app/packages).
 - **Stateful Agents, Sandboxes & Guardrails (`@aisaaskit/agent`)**: Build multi-tenant Protocol v2 SSE agents with human tool approvals, E2B/Cloudflare Container sandboxes, and per-run USD ceilings — explore [Agents & Sandbox Docs](https://aisaaskit.app/docs/agent) or generate a starter config in the zero-key [Interactive Playground](https://aisaaskit.app/playground).
 - **Lifecycle Email Drip & AI Unit Economics (`@aisaaskit/kit/email` + `/tracking`)**: Event-driven onboarding sequences, low-credit top-up nudges, and 4-layer AI unit economics & conversion funnel tracking — read the [Growth & Unit Economics Guide](https://aisaaskit.app/docs/growth).
 - **Scheduled GEO/SEO Patrols & 4-Engine AI Visibility Tracking**: Scheduled Rubric v5 audits, Perplexity/Claude/ChatGPT/Google AIO citation sweeps, local AppGraph Playwright walkthroughs ([CLI Reference](https://aisaaskit.app/docs/cli)), and [14 coding-agent workflows](https://aisaaskit.app/docs/workflows) — compare plans at **[aisaaskit.app/pricing](https://aisaaskit.app/pricing)** or browse live production examples in the **[Built with AISaaS Kit Directory](https://aisaaskit.app/apps)**.
@@ -185,4 +185,4 @@ npm create aisaaskit@latest my-app
 
 ## License
 
-[MIT](./LICENSE) © 2026 AISaaS Kit Contributors
+[MIT](./LICENSE) © 2026–2027 AISaaS Kit Contributors
